@@ -1,34 +1,14 @@
-﻿<Project Sdk="WixToolset.Sdk/7.0.0">
+<Project Sdk="WixToolset.Sdk/7.0.0">
 	<PropertyGroup>
-		<RuntimeIdentifier>win-x64</RuntimeIdentifier>
+		<AcceptEula>wix7</AcceptEula>
+		<InstallerPlatform>x64</InstallerPlatform>
+		<CliProject>$(MSBuildThisFileDirectory)..\TapoCSharp.Cli\TapoCSharp.Cli.csproj</CliProject>
+		<PublishDir>$(MSBuildThisFileDirectory)obj\publish\</PublishDir>
+		<DefineConstants>$(DefineConstants);PublishDir=$(PublishDir)</DefineConstants>
 	</PropertyGroup>
 
-
-		<PropertyGroup>
-			<AcceptEula>wix7</AcceptEula>
-		</PropertyGroup>
-
-
-	<ItemGroup>
-		<ProjectReference Include="..\TapoCSharp.Cli\TapoCSharp.Cli.csproj">
-			<DoNotHarvest>true</DoNotHarvest>
-			<Properties>
-				RuntimeIdentifier=$(RuntimeIdentifier);
-				PublishSingleFile=true;
-				SelfContained=true;
-			</Properties>
-		</ProjectReference>
-	</ItemGroup>
-
-	<!-- Harvest the published output -->
-	<ItemGroup>
-		<HeatDirectory Include="..\TapoCSharp.Cli\bin\$(Configuration)\net8.0\$(RuntimeIdentifier)\publish">
-			<DirectoryRefId>INSTALLFOLDER</DirectoryRefId>
-			<ComponentGroupName>CliComponents</ComponentGroupName>
-			<SuppressFragments>true</SuppressFragments>
-			<SuppressRegistry>true</SuppressRegistry>
-			<SuppressCom>true</SuppressCom>
-			<PreprocessorVariable>var.PublishDir</PreprocessorVariable>
-		</HeatDirectory>
-	</ItemGroup>
+	<!-- Publish the CLI as a self-contained single file; the MSI packages that one exe. -->
+	<Target Name="PublishCli" BeforeTargets="BeforeBuild">
+		<Exec Command="dotnet publish &quot;$(CliProject)&quot; -c $(Configuration) -r win-x64 --self-contained -p:PublishSingleFile=true -o &quot;$(PublishDir)&quot;" />
+	</Target>
 </Project>
