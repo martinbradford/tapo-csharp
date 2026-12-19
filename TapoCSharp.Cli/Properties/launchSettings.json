@@ -1,0 +1,8 @@
+{
+  "profiles": {
+    "TapoCSharp.Cli": {
+      "commandName": "Project",
+      "commandLineArgs": "off shack-strip --socket Radios"
+    }
+  }
+}

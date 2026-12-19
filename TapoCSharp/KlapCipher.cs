@@ -44,11 +44,8 @@ internal class KlapCipher
         
         // Encrypt the JSON data
         var encryptedData = EncryptAes(data, _key, iv);
-        
-        // Create signature: SHA256(sig + sequenceBytes + encryptedData)
-        var signatureInput = CombineArrays(_sig, sequenceBytes, encryptedData);
-        var signature = Sha256(signatureInput);
-        
+        var signature = CreateSignature(sequenceBytes, encryptedData);
+
         // Final payload: signature (32 bytes) + encrypted data
         var payload = CombineArrays(signature, encryptedData);
         
@@ -70,6 +67,24 @@ internal class KlapCipher
         Array.Copy(sequenceBytes, 0, iv, 12, 4);
         
         return DecryptAes(encryptedData, _key, iv);
+    }
+
+    public bool VerifySignature(int sequence, byte[] encryptedData, byte[] signature)
+    {
+        if (signature.Length != 32)
+            return false;
+
+        var sequenceBytes = BitConverter.GetBytes(sequence);
+        if (BitConverter.IsLittleEndian)
+            Array.Reverse(sequenceBytes);
+
+        var expectedSignature = CreateSignature(sequenceBytes, encryptedData);
+        return CryptographicOperations.FixedTimeEquals(signature, expectedSignature);
+    }
+
+    private byte[] CreateSignature(byte[] sequenceBytes, byte[] encryptedData)
+    {
+        return Sha256(CombineArrays(_sig, sequenceBytes, encryptedData));
     }
 
     /// <summary>

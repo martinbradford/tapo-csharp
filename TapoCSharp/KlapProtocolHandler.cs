@@ -225,15 +225,25 @@ internal class KlapProtocolHandler : IProtocolHandler
         response.EnsureSuccessStatusCode();
 
         var responseBytes = await response.Content.ReadAsByteArrayAsync();
-        
-        // Response format: signature (32 bytes) + encrypted_data
-        if (responseBytes.Length < 32)
+
+        // A valid response contains a 32-byte signature and at least one AES block.
+        if (responseBytes.Length < 48)
         {
-            throw new InvalidOperationException("Response too short");
+            throw new InvalidOperationException(
+                $"KLAP response too short: {responseBytes.Length} bytes; expected at least 48.");
         }
 
-        var encryptedData = new byte[responseBytes.Length - 32];
-        Array.Copy(responseBytes, 32, encryptedData, 0, encryptedData.Length);
+        var signature = new byte[32];
+        Array.Copy(responseBytes, 0, signature, 0, signature.Length);
+
+        var encryptedData = new byte[responseBytes.Length - signature.Length];
+        Array.Copy(responseBytes, signature.Length, encryptedData, 0, encryptedData.Length);
+
+        if (!_cipher.VerifySignature(sequence, encryptedData, signature))
+        {
+            throw new CryptographicException(
+                "KLAP response signature verification failed; the reply does not match the current session and request.");
+        }
 
         var decryptedJson = _cipher.Decrypt(sequence, encryptedData);
         
